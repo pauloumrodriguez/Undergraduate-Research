@@ -1,0 +1,19 @@
+# Dados e resultados brutos ficam fora do git (registrar hash em SHA256SUMS.txt)
+dados/
+resultados/
+*.parquet
+*.csv.gz
+*.safetensors
+*.bin
+
+# Ambiente
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+node_modules/
+
+# Temporários do Office
+~$*
+
+# PDFs de terceiros: ficam só na máquina (direitos autorais, caso o repositório vire público)
+referencias/**/*.pdf
