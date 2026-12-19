@@ -1,7 +1,4 @@
--- Etapa 3, consulta 02: o que a base BR tem, por ano de depósito.
--- Responde: volume; resumo (e em que idioma); IPC/CPC; datas; país do depositante; família.
--- Unidade: publicação (um mesmo pedido pode ter mais de uma publicação, ex.: pedido e concessão).
--- Salvar o resultado como: resultados/etapa3/02_resumo_por_ano.csv
+-- Mede, por ano de depósito, o volume e a presença de resumo, IPC/CPC, datas, depositante e família.
 SELECT
   DIV(filing_date, 10000) AS ano_deposito,
   COUNT(*) AS n_publicacoes,

@@ -1,6 +1,4 @@
--- Etapa 3, consulta 03: tipos de documento (ex.: pedido publicado, patente concedida, modelo de utilidade).
--- Serve para decidir depois quais tipos entram e como contar um pedido uma só vez.
--- Salvar o resultado como: resultados/etapa3/03_tipos_de_documento.csv
+-- Conta os tipos de documento, para saber como contar cada pedido uma só vez.
 SELECT
   kind_code,
   application_kind,

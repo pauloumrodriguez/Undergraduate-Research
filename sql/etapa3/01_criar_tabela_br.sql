@@ -1,9 +1,4 @@
--- Etapa 3, consulta 01: copia só as publicações brasileiras para uma tabela pequena.
--- Lê a tabela grande UMA vez; as consultas seguintes leem só a tabela pequena (custo baixo).
--- ANTES de rodar: o editor mostra "Esta consulta processará X GB". Anote esse valor.
--- Se passar de 300 GB, NÃO rode: avise antes (a cota gratuita é de 1 TB por mês).
--- Requer o conjunto de dados `ic_br` criado no seu projeto (ver LEIA.md).
--- Período amplo de propósito (2005–2026), só para conferir a base; o recorte do estudo vem depois.
+-- Copia as publicações brasileiras (depósitos de 2005 a 2026) para uma tabela pequena, para baratear as consultas seguintes.
 CREATE OR REPLACE TABLE ic_br.br_publicacoes AS
 SELECT
   publication_number,

@@ -1,6 +1,4 @@
--- Etapa 3, consulta 05: 20 publicações de 2015 para olhar o texto com os próprios olhos.
--- Amostra fixa (ordem pelo hash do número), então rodar de novo traz as mesmas 20.
--- Salvar o resultado como: resultados/etapa3/05_amostra.csv
+-- Separa uma amostra fixa de 20 publicações de 2015, para ler o texto.
 SELECT
   publication_number,
   kind_code,
