@@ -1,0 +1,3 @@
+# Arquivos do piloto: o fim de linha não muda, porque os hashes deles ficam em manifesto.json
+notebooks/piloto_qwen/* -text
+src/etapa5_extracao.py -text
