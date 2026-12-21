@@ -1,0 +1,9 @@
+{
+ "versao": "v3",
+ "prompt": "prompt_memes_v3.txt",
+ "sha256": {
+  "amostra.csv": "1522f12b794ce1d7aba3e933acda0cd2f5c748e1693d3f977b01644bb4740e64",
+  "etapa5_extracao.py": "c5d7d224f0601dcd98f5cdcf82e95d1fe8230d66a628c298632de87919762eb4",
+  "prompt_memes_v3.txt": "85015b12ce4eff7e5aef7bdc06f5c41e5ccf34608649e1d5788847ea60b06eb9"
+ }
+}

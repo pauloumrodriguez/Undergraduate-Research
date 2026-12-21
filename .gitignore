@@ -17,3 +17,7 @@ node_modules/
 
 # PDFs de terceiros: ficam só na máquina (direitos autorais, caso o repositório vire público)
 referencias/**/*.pdf
+
+# Cópias geradas por src/etapa5_pacote.py
+notebooks/piloto_qwen/amostra.csv
+notebooks/piloto_qwen/etapa5_extracao.py
