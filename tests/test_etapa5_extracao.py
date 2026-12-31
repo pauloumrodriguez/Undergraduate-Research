@@ -25,6 +25,25 @@ class TestPartes(unittest.TestCase):
         self.assertEqual(list(s)[0], "R1")
         self.assertEqual("".join(x.segmenta("a" * 600, "R").values()), "a" * 600)
 
+    def test_conserta_maiusculas_com_acento_minusculo(self):
+        self.assertEqual(x.conserta_maiusculas("SISTEMA, MéTODO DE CONTROLAR VIBRAçãO INDUZIDA POR VóRTICE."),
+                         "SISTEMA, MÉTODO DE CONTROLAR VIBRAÇÃO INDUZIDA POR VÓRTICE.")
+        self.assertEqual(x.conserta_maiusculas("óLEO E GáS; FORMAçàO; ORIFìCIO; OPERAçõES"),
+                         "ÓLEO E GÁS; FORMAÇÀO; ORIFÌCIO; OPERAÇÕES")
+        for certo in ("é apresentado um sistema", "Válvula de controle", "medição Ez on-line", "pH 7,5",
+                      "MÉTODO PARA PRODUÇÃO", "CO2", "Já", "ÓLEO", "McDonáld", "poço_1", ""):
+            self.assertEqual(x.conserta_maiusculas(certo), certo)
+
+    def test_trechos_usam_texto_consertado(self):
+        t = x.trechos_da({"titulo": "VáLVULA", "resumo": "A VáLVULA regula. é usada no poço."})
+        self.assertEqual(t, {"T1": "VÁLVULA", "R1": "A VÁLVULA regula.", "R2": "é usada no poço."})
+
+    def test_conserto_nao_muda_os_cortes(self):
+        for n in (250, 252, 254, 256, 258):
+            texto = "a" * n + " VIBRAçãO INDUZIDA POR VóRTICE; " + "PERFURAçãO " * 40 + "fim."
+            antes, depois = x.segmenta(texto, "R"), x.segmenta(x.conserta_maiusculas(texto), "R")
+            self.assertEqual([len(v) for v in antes.values()], [len(v) for v in depois.values()])
+
     def test_confere_termo_no_trecho(self):
         m, d = x.confere(resposta("VALVULA de controle"), "stop", T)
         self.assertEqual((m["json_valido"], m["memes"], m["memes_no_trecho"]), (True, 1, 1))
@@ -80,9 +99,11 @@ class TestRodada(unittest.TestCase):
             w.writerows([f"P{i}", "ajuste" if i < 3 else "avaliacao", f"PI{i}", T["T1"], T["R1"]] for i in range(5))
         (self.p / "prompt.txt").write_text("extraia", encoding="utf-8")
         self.manifesto()
+        self.gpu_original = x.gpu
         self.cargas, x.gpu = 0, lambda: "falsa"
 
     def tearDown(self):
+        x.gpu = self.gpu_original
         self.tmp.cleanup()
 
     def manifesto(self):
@@ -97,16 +118,40 @@ class TestRodada(unittest.TestCase):
     def test_roda_e_nao_repete(self):
         r = x.roda("teste", "qwen3-8b", str(self.p), self.falso)
         self.assertEqual((r["patentes"], r["json_valido"], r["memes_sem_formato_forcado"]), (2, 2, 2))
+        self.assertEqual(r["patentes_com_maiusculas_corrigidas"], 0)
         arq = self.p / "resultados/teste/v1/qwen3-8b/respostas.jsonl"
         self.assertEqual([json.loads(l)["id"] for l in arq.read_text(encoding="utf-8").splitlines()], ["P0", "P1"])
         x.roda("teste", "qwen3-8b", str(self.p), self.falso)
         self.assertEqual(self.cargas, 1)
 
+    def test_conta_e_grava_o_texto_consertado(self):
+        with open(self.p / "amostra.csv", "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["id", "grupo", "pedido", "titulo", "resumo"])
+            w.writerows([["P0", "ajuste", "PI0", "VáLVULA DE CONTROLE", T["R1"]], ["P1", "ajuste", "PI1", T["T1"], T["R1"]]])
+        self.manifesto()
+        r = x.roda("teste", "qwen3-8b", str(self.p), self.falso)
+        self.assertEqual(r["patentes_com_maiusculas_corrigidas"], 1)
+        arq = self.p / "resultados/teste/v1/qwen3-8b/respostas.jsonl"
+        self.assertEqual(json.loads(arq.read_text(encoding="utf-8").splitlines()[0])["trechos"]["T1"], "VÁLVULA DE CONTROLE")
+
     def test_avaliacao_exige_congelamento(self):
         with self.assertRaises(SystemExit):
             x.roda("avaliacao", "qwen3-8b", str(self.p), self.falso)
-        (self.p / "congelado.json").write_text(json.dumps({"sha256": self.manifesto()}))
+        congelado = {"versao": "v1", "prompt": "prompt.txt", "sha256": self.manifesto()}
+        for chave, outro in (("versao", "v0"), ("prompt", "outro.txt")):
+            (self.p / "congelado.json").write_text(json.dumps({**congelado, chave: outro}))
+            with self.assertRaises(SystemExit):
+                x.roda("avaliacao", "qwen3-8b", str(self.p), self.falso)
+        (self.p / "congelado.json").write_text(json.dumps(congelado))
         self.assertEqual(x.roda("avaliacao", "qwen3-8b", str(self.p), self.falso)["patentes"], 2)
+
+    def test_prompt_sem_hash_para(self):
+        (self.p / "solto.txt").write_text("outro prompt", encoding="utf-8")
+        s = {n: x.sha((self.p / n).read_bytes()) for n in ("amostra.csv", "prompt.txt")}
+        (self.p / "manifesto.json").write_text(json.dumps({"versao": "v1", "prompt": "solto.txt", "sha256": s}))
+        with self.assertRaises(SystemExit):
+            x.roda("teste", "qwen3-8b", str(self.p), self.falso)
 
     def test_arquivo_trocado_para(self):
         (self.p / "prompt.txt").write_text("outro", encoding="utf-8")

@@ -19,11 +19,12 @@ MODELOS = {
     "qwen3-14b-awq": ("Qwen/Qwen3-14B-AWQ", "31c69efc29464b6bb0aee1398b5a7b50a99340c3", {}),
     "qwen3.5-9b": ("Qwen/Qwen3.5-9B", "c202236235762e1c871ad0ccb60c8ee5ba337b9a", {"language_model_only": True}),
 }
-MOTOR = {"dtype": "auto", "max_model_len": 6144, "gpu_memory_utilization": 0.92, "max_num_seqs": 16, "seed": 42}
+MOTOR = {"dtype": "auto", "max_model_len": 6144, "gpu_memory_utilization": 0.92, "max_num_seqs": 64, "seed": 42}
 JSON_FORCADO = {"backend": "xgrammar", "disable_any_whitespace": True}
 MAX_SAIDA = 2048
 MAX_TRECHO = 256
 TIPOS = ["equipamento_ou_componente", "material", "processo", "mecanismo"]
+ACENTUADAS = "áàâãäéèêëíìîïóòôõöúùûüç"
 FAMILIAS_PROJECAO = 20000
 
 
@@ -56,8 +57,18 @@ def segmenta(texto, letra):
     return {f"{letra}{i}": t for i, t in enumerate(trechos, 1)}
 
 
+def conserta_maiusculas(texto):
+    """Palavra em maiúsculas com acentuada minúscula ("VIBRAçãO") volta a ser toda maiúscula; o tamanho não muda."""
+    def troca(p):
+        w = p.group()
+        minusculas = [c for c in w if c.islower()]
+        ok = sum(c.isupper() for c in w) >= 2 and minusculas and all(c in ACENTUADAS for c in minusculas)
+        return w.upper() if ok else w
+    return re.sub(r"[^\W\d_]+", troca, texto)
+
+
 def trechos_da(linha):
-    return {**segmenta(linha["titulo"], "T"), **segmenta(linha["resumo"], "R")}
+    return {**segmenta(conserta_maiusculas(linha["titulo"]), "T"), **segmenta(conserta_maiusculas(linha["resumo"]), "R")}
 
 
 def esquema(ids):
@@ -142,12 +153,15 @@ def escolhe(linhas, fase):
 def verifica_pasta(pasta, fase):
     """Confere os hashes do manifesto; a avaliação só roda com o programa e o prompt congelados."""
     manifesto = json.loads(le_bytes(pasta, "manifesto.json"))
+    if manifesto["prompt"] not in manifesto["sha256"]:
+        raise SystemExit("o prompt do manifesto não tem hash; refaça o pacote")
     for nome, esperado in manifesto["sha256"].items():
         if sha(le_bytes(pasta, nome)) != esperado:
             raise SystemExit(f"{nome}: o arquivo do Drive não é o do manifesto; suba de novo")
     if fase == "avaliacao":
         arq = os.path.join(pasta, "congelado.json")
-        if not os.path.exists(arq) or json.loads(le_bytes(arq))["sha256"] != manifesto["sha256"]:
+        congelado = json.loads(le_bytes(arq)) if os.path.exists(arq) else {}
+        if any(congelado.get(k) != manifesto[k] for k in ("versao", "prompt", "sha256")):
             raise SystemExit("a avaliação só roda depois de congelar o prompt (falta congelado.json válido)")
     return manifesto
 
@@ -221,6 +235,8 @@ def roda(fase, modelo, pasta, carrega=gerador):
     rel = {"fase": fase, "modelo": modelo, "repositorio": MODELOS[modelo][0], "revisao": MODELOS[modelo][1],
            "versao": versao, "versao_prompt": manifesto["versao"], "sha256": manifesto["sha256"], "motor": MOTOR,
            "max_saida": MAX_SAIDA, "versoes": versoes, "gpu": gpu(), "segundos_carga": round(carga, 1),
+           "patentes_com_maiusculas_corrigidas": sum(any(conserta_maiusculas(r[c]) != r[c] for c in ("titulo", "resumo"))
+                                                     for r in linhas),
            **resume(medidas, segundos)}
     os.makedirs(destino, exist_ok=True)
     if fase == "teste":
@@ -230,7 +246,7 @@ def roda(fase, modelo, pasta, carrega=gerador):
         grava(os.path.join(destino, "diagnostico.jsonl"), "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in livres))
     grava(os.path.join(destino, "respostas.jsonl"), "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in registros))
     grava(relatorio, json.dumps(rel, ensure_ascii=False, indent=1))
-    for k in ("gpu", "segundos_carga", "patentes", "json_valido", "cortadas", "memes",
+    for k in ("gpu", "segundos_carga", "patentes", "patentes_com_maiusculas_corrigidas", "json_valido", "cortadas", "memes",
               "validas_sem_memes", "memes_alheios", "memes_repetidos", "memes_no_limite", "segundos_por_patente", "horas_para_20_mil", "memes_sem_formato_forcado",
               "json_valido_sem_formato_forcado"):
         if k in rel:
