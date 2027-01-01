@@ -31,3 +31,9 @@ Gerada por `src/etapa5_planilha_cega.py` (semente 20261231, Python 3.14.5): 526 
 | `planilha_cega.csv` (em branco) | `9f04ef3204f64ea1142d5f7cc76d10432f31b2b188765f7484f1967a117f91b1` |
 | `textos_das_20.txt` (texto de apoio) | `8c92f37a7df10efaa755a35b0585acdc1916956da92e5a4b33f4a9233fca5a7d` |
 | `origem.csv` (quem deu cada termo) | `848c538cc331157a243c8977f98ce1b25f41824d420d5ddc11568854249f9ea2` |
+
+## Planilha julgada (congelada em 01/01/2027, antes de qualquer medida)
+Conferida por `src/etapa5_medidas.py confere` sem nenhum problema; julgamento feito em 01/01/2027.
+| Arquivo | SHA-256 |
+|---|---|
+| `planilha_julgada.csv` | `60f94c95ce6aa90e56733451093175c1f1aab86612e295028a31abcd7e9ba211` |
