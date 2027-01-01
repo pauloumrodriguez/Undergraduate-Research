@@ -1,3 +1,4 @@
-# Arquivos do piloto: o fim de linha não muda, porque os hashes deles ficam em manifesto.json
+# Arquivos do piloto: o fim de linha não muda, porque os hashes deles ficam registrados (manifesto.json e docs/hashes_piloto.md)
 notebooks/piloto_qwen/* -text
 src/etapa5_extracao.py -text
+src/etapa5_planilha_cega.py -text
